@@ -24,7 +24,7 @@ rust-version = "1.75"
 # APIs consumed: `DrawContext`, `Path` and `Transform` from blinc_core;
 # `Sketch` and the canvas helpers from blinc_canvas_kit, which lives in
 # its own repo (`project-blinc/blinc_canvas_kit`).
-blinc_canvas_kit = "0.5"
+blinc_canvas_kit = "0.6"
 blinc_core = "0.7"
 # Image decoding for `ty: 2` image layers — handles base64 data
 # URIs embedded in `assets[].p` as well as raw PNG / JPEG bytes
