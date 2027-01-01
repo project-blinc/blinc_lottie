@@ -337,13 +337,7 @@ fn main() -> Result<()> {
         .with_max_level(tracing::Level::INFO)
         .init();
 
-    let config = WindowConfig {
-        title: "blinc_lottie · Gallery".to_string(),
-        width: 760,
-        height: 500,
-        fullscreen: false,
-        ..Default::default()
-    };
+    let config = WindowConfig::new("blinc_lottie · Gallery").size(760, 500);
 
     WindowedApp::run(config, build_ui)
 }

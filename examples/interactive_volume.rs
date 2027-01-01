@@ -69,12 +69,7 @@ fn main() -> Result<()> {
         .with_max_level(tracing::Level::INFO)
         .init();
 
-    let config = WindowConfig {
-        title: "blinc_lottie · Interactive Volume".to_string(),
-        width: 520,
-        height: 620,
-        ..Default::default()
-    };
+    let config = WindowConfig::new("blinc_lottie · Interactive Volume").size(520, 620);
 
     WindowedApp::run(config, build_ui)
 }

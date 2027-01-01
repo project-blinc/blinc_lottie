@@ -34,12 +34,7 @@ fn main() -> Result<()> {
         .with_max_level(tracing::Level::INFO)
         .init();
 
-    let config = WindowConfig {
-        title: "blinc_lottie · Sandy Loading (.lottie)".to_string(),
-        width: 600,
-        height: 600,
-        ..Default::default()
-    };
+    let config = WindowConfig::new("blinc_lottie · Sandy Loading (.lottie)").size(600, 600);
 
     WindowedApp::run(config, build_ui)
 }

@@ -21,30 +21,22 @@ rust-version = "1.75"
 # rev. Bump in lockstep with Blinc's `main` once a feature this
 # crate needs lands.
 #
-# Pin to the Blinc rev that carries all APIs this crate currently
-# consumes (`DrawContext`, `Path`, `Transform` from blinc_core;
-# `Sketch`/canvas helpers from blinc_canvas_kit). Update when new
-# crate functionality requires API additions upstream.
-#
-# `blinc_canvas_kit` lives in its own repo (`project-blinc/blinc_canvas_kit`)
-# now — moved out of the Blinc workspace so default `cargo run` doesn't
-# transitively pull its `blinc_input` git dep into the resolution graph.
-# Bump the canvas_kit rev independently of the Blinc rev. The `[patch]`
-# block at the bottom redirects both URLs to the colocated checkouts
-# under `../../packages/` for in-Blinc-workspace iteration.
-blinc_canvas_kit = { git = "https://github.com/project-blinc/blinc_canvas_kit.git", rev = "3bc3f570dbe16e8f72c892e9fbad64cb7cd9af95" }
-blinc_core = { git = "https://github.com/project-blinc/Blinc.git", rev = "469e9e556a7b4eb8b9e68f9392a131e823889d36" }
+# APIs consumed: `DrawContext`, `Path` and `Transform` from blinc_core;
+# `Sketch` and the canvas helpers from blinc_canvas_kit, which lives in
+# its own repo (`project-blinc/blinc_canvas_kit`).
+blinc_canvas_kit = "0.5"
+blinc_core = "0.7"
 # Image decoding for `ty: 2` image layers — handles base64 data
 # URIs embedded in `assets[].p` as well as raw PNG / JPEG bytes
 # extracted from the `.lottie` archive's `i/` directory. Optional
 # so assets that never use raster layers don't pay for the deps.
-blinc_image = { git = "https://github.com/project-blinc/Blinc.git", rev = "469e9e556a7b4eb8b9e68f9392a131e823889d36", optional = true }
+blinc_image = { version = "0.7", optional = true }
 # Font registry access — `.lottie` archives can bundle font faces
 # under `f/`, and the text layer's `family` field matches them by
 # name. We register bundled TTF / OTF bytes with the global registry
 # at parse time so `from_dotlottie_bytes` surfaces the intended font
 # without requiring the host to plumb it in manually.
-blinc_text = { git = "https://github.com/project-blinc/Blinc.git", rev = "469e9e556a7b4eb8b9e68f9392a131e823889d36" }
+blinc_text = "0.7"
 
 # JSON parsing for Lottie's `.json` / `.lottie` (zipped JSON) format.
 serde = { version = "1.0", features = ["derive"] }
@@ -62,26 +54,6 @@ thiserror = "2.0"
 # tree substantially.
 zip = { version = "2.2", default-features = false, features = ["deflate"], optional = true }
 
-# Local-dev patch — matches Blinc's workspace root, so
-# `cargo check` from inside this crate uses the colocated Blinc
-# checkout at `../../` instead of fetching the pinned rev. Also
-# flattens transitive git-rev deps (e.g. blinc_canvas_kit →
-# blinc_input → old Blinc `blinc_layout`) onto the path-dep
-# versions so trait impls (e.g. `DivInputExt: impl for
-# blinc_layout::Div`) resolve against a single `Div` type.
-#
-# Drop this block when blinc_lottie moves to crates.io —
-# published semver resolution will unify versions on its own.
-[patch."https://github.com/project-blinc/Blinc.git"]
-blinc_core = { path = "../../crates/blinc_core" }
-blinc_image = { path = "../../crates/blinc_image" }
-blinc_layout = { path = "../../crates/blinc_layout" }
-blinc_platform = { path = "../../crates/blinc_platform" }
-blinc_text = { path = "../../crates/blinc_text" }
-
-[patch."https://github.com/project-blinc/blinc_canvas_kit.git"]
-blinc_canvas_kit = { path = "../blinc_canvas_kit" }
-
 [features]
 # `.lottie` archive parsing + state-machine wrapper. Default on
 # because the archive format is what the dotLottie community has
@@ -97,15 +69,13 @@ images = ["dep:blinc_image"]
 
 # Dev-only deps for the runnable examples under `examples/`.
 # `blinc_core` / `blinc_canvas_kit` / `blinc_image` come in through
-# `[dependencies]` + the `[patch]` block; only the extras examples
-# actually need go here. `blinc_app` is the windowing host
-# (examples open a real window) and `blinc_layout` carries the
-# `div()` / `ElementBuilder` surface the examples build UI with.
-# Published distributions should exclude `examples/` (cargo refuses
-# to package path dev-deps otherwise).
+# `[dependencies]`; only the extras examples actually need go here.
+# `blinc_app` is the windowing host (examples open a real window) and
+# `blinc_layout` carries the `div()` / `ElementBuilder` surface the
+# examples build UI with.
 [dev-dependencies]
-blinc_app = { path = "../../crates/blinc_app" }
-blinc_layout = { path = "../../crates/blinc_layout" }
+blinc_app = "0.7"
+blinc_layout = "0.7"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt"] }
 
