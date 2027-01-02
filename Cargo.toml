@@ -1,12 +1,12 @@
 [package]
 name = "blinc_lottie"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "Lottie animation player for Blinc sketches — implements blinc_canvas_kit's Player trait"
 repository = "https://github.com/project-blinc/blinc_lottie"
 readme = "README.md"
-rust-version = "1.75"
+rust-version = "1.89"
 
 # Standalone package — NOT a member of the Blinc workspace. Lives under
 # `/packages/` which is gitignored and workspace-excluded from the main
