@@ -1329,7 +1329,8 @@ mod tests {
         let player = LottiePlayer::from_json(json).expect("parse Sandy_Loading");
         let mut rec = RecordingContext::new(Size::new(250.0, 250.0));
         let dest = Rect::new(0.0, 0.0, 250.0, 250.0);
-        render_layer_stack(&mut rec, &player.layers, dest, 0.5);
+        let identity = source_to_dest_affine(0.0, 0.0, 1.0, 1.0);
+        render_layer_stack(&mut rec, &player.layers, dest, 0.5, &identity);
 
         // Collect pushed opacity + check that at least one fill_path
         // was recorded while the stack held a < 1.0 value. The GPU

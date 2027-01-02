@@ -69,16 +69,16 @@ pub(crate) struct Layer {
     pub effects: Vec<EffectSpec>,
     /// Track matte type parsed from the `tt` field.
     /// `None` (or `TrackMatteType::None`) means this layer renders
-    /// normally. Any other value means the NEXT layer in the array
-    /// (index + 1) acts as this layer's matte source — its alpha
+    /// normally. Any other value means the PREVIOUS layer in the array
+    /// (index - 1) acts as this layer's matte source: its alpha
     /// clips this layer's paint. The matte source itself is
     /// suppressed by [`Self::is_matte_source`].
     pub track_matte: TrackMatteType,
     /// `true` when this layer is consumed as a matte by the
-    /// previous layer (derived from `td` on the JSON, or implied
-    /// by the previous layer's `tt` + resolution pass). Such
+    /// next layer (derived from `td` on the JSON, or implied
+    /// by the next layer's `tt` + resolution pass). Such
     /// layers are skipped during render — only their shape is
-    /// used as a clip for the preceding (matted) layer.
+    /// used as a clip for the following (matted) layer.
     pub is_matte_source: bool,
     /// Author-assigned layer name from the JSON's `nm` field.
     /// Exposed so host code can hit-test `Click` interactions
@@ -944,9 +944,9 @@ impl Layer {
             .and_then(Value::as_array)
             .map(|arr| arr.iter().filter_map(|e| parse_effect(e, fr)).collect())
             .unwrap_or_default();
-        // Spec: `tt` on a layer nominates the next layer in the
+        // Spec: `tt` on a layer nominates the previous layer in the
         // array as its matte source. `td` on a layer marks it as
-        // the matte source for the PREVIOUS layer. Both are parsed
+        // the matte source for the NEXT layer. Both are parsed
         // here so the resolution pass can cross-check; when only
         // one of the two is set we still honour the matte pairing.
         let track_matte = v
@@ -2014,15 +2014,15 @@ pub(crate) fn transformed_aabb_intersects(affine: &Affine2D, source: Rect, dest:
 /// layer ends up with an empty chain so the composition still
 /// renders (the bad layer just ignores its missing parent).
 /// Output is outermost-ancestor-first so callers can push in order.
-/// Mark matte-source layers based on the preceding layer's `tt`
+/// Mark matte-source layers based on the following layer's `tt`
 /// field. Lottie convention: a layer with `tt > 0` at index N
-/// takes layer N+1 as its matte source. We already set
+/// takes layer N-1 as its matte source. We already set
 /// `is_matte_source` directly when the JSON's `td` field was
 /// present, but many exports omit `td` and rely on position alone —
 /// this pass ensures the pairing works either way.
 ///
 /// Also clears `track_matte` when the nominated matte source
-/// doesn't exist (last layer with `tt` set), so the render path
+/// doesn't exist (first layer with `tt` set), so the render path
 /// doesn't hunt for a nonexistent clip.
 pub(crate) fn resolve_matte_pairs(layers: &mut [Layer]) {
     let n = layers.len();
@@ -2859,22 +2859,22 @@ mod tests {
     }
 
     #[test]
-    fn track_matte_tt_pairs_next_layer_as_source() {
-        // Two-layer pair: matted (tt=1) + matte source (next in
-        // array). After resolution the second layer should be
+    fn track_matte_tt_pairs_previous_layer_as_source() {
+        // Two-layer pair: matte source (first in array) + matted
+        // (tt=1). After resolution the first layer should be
         // flagged as a matte source.
-        let matted = json!({ "ty": 1, "ind": 1, "ip": 0, "op": 60,
-            "sw": 100.0, "sh": 100.0, "sc": "#ff0000", "tt": 1 });
-        let matte = json!({ "ty": 1, "ind": 2, "ip": 0, "op": 60,
+        let matte = json!({ "ty": 1, "ind": 1, "ip": 0, "op": 60,
             "sw": 100.0, "sh": 100.0, "sc": "#ffffff" });
+        let matted = json!({ "ty": 1, "ind": 2, "ip": 0, "op": 60,
+            "sw": 100.0, "sh": 100.0, "sc": "#ff0000", "tt": 1 });
         let mut layers = vec![
-            Layer::from_value(&matted, 60.0),
             Layer::from_value(&matte, 60.0),
+            Layer::from_value(&matted, 60.0),
         ];
         resolve_matte_pairs(&mut layers);
-        assert_eq!(layers[0].track_matte, TrackMatteType::Alpha);
-        assert!(!layers[0].is_matte_source);
-        assert!(layers[1].is_matte_source);
+        assert!(layers[0].is_matte_source);
+        assert_eq!(layers[1].track_matte, TrackMatteType::Alpha);
+        assert!(!layers[1].is_matte_source);
     }
 
     #[test]
@@ -2891,10 +2891,10 @@ mod tests {
     }
 
     #[test]
-    fn dangling_tt_on_last_layer_clears_itself() {
-        // Last layer in the array has `tt` but no successor to act
-        // as matte source. Resolution must clear the `tt` so the
-        // render path doesn't index past the end looking for a
+    fn dangling_tt_on_first_layer_clears_itself() {
+        // The first layer has `tt` but no predecessor to act as
+        // matte source. Resolution must clear the `tt` so the
+        // render path doesn't look before the start for a
         // nonexistent matte.
         let orphan = json!({ "ty": 1, "ind": 1, "ip": 0, "op": 60,
             "sw": 100.0, "sh": 100.0, "sc": "#00ff00", "tt": 1 });
